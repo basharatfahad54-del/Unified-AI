@@ -230,7 +230,6 @@ def _build_styles() -> dict[str, ParagraphStyle]:
             textColor=ACCENT, spaceAfter=3,
         ),
         "body": make("Body", fontSize=9.5, leading=14.2, textColor=INK, spaceAfter=6),
-        "body_tight": make("BodyTight", fontSize=9.5, leading=14.2, textColor=INK),
         "small": make("Small", fontSize=8, leading=11.5, textColor=MUTED),
         "small_ink": make("SmallInk", fontSize=8, leading=11.5, textColor=INK),
         "source": make("Source", fontSize=9.6, leading=15, textColor=INK),
@@ -263,18 +262,8 @@ def _build_styles() -> dict[str, ParagraphStyle]:
         "stat_label": make(
             "StatLabel", fontSize=7.2, leading=9.5, textColor=MUTED, alignment=TA_CENTER,
         ),
-        "sentence_head": make(
-            "SentenceHead", fontName=fonts["bold"], fontSize=8.8, leading=12, textColor=INK,
-        ),
-        "badge": make("Badge", fontName=fonts["bold"], fontSize=8, leading=11),
-        "chart_label": make("ChartLabel", fontSize=7.4, leading=10, textColor=MUTED),
         "box_body": make("BoxBody", fontSize=8.4, leading=12.2, textColor=INK),
     }
-    for label, meta in LABEL_META.items():
-        styles[f"badge_{label}"] = make(
-            f"Badge_{label}", fontName=fonts["bold"], fontSize=7.8, leading=10.5,
-            textColor=meta["color"],
-        )
     return styles
 
 
@@ -548,8 +537,6 @@ def generate_detection_report_pdf(
     paragraphs = int(detection.get("paragraph_count") or 0)
     characters = int(detection.get("char_count") or 0)
 
-    sentence_analysis = detection.get("sentence_analysis") or []
-    paragraph_analysis = detection.get("paragraph_analysis") or []
     technical = detection.get("technical_analysis") or {}
     distribution = detection.get("sentence_label_distribution") or {}
     label_percentages = detection.get("sentence_label_percentages") or {}
@@ -967,132 +954,8 @@ def generate_detection_report_pdf(
     )
     story.append(PageBreak())
 
-    # --------------------------------------------------------- sentence view
-    _section(story, "Section 03", "Sentence-by-Sentence Analysis", styles)
-    story.append(
-        Paragraph(
-            f"All {len(sentence_analysis)} analyzed sentences are listed in document order. "
-            "No sentence text is truncated. Scores are independent heuristic estimates.",
-            styles["small"],
-        )
-    )
-    story.append(Spacer(1, 0.12 * inch))
-    if not sentence_analysis:
-        story.append(Paragraph("No sentence-level analysis was supplied.", styles["body"]))
-    for position, sentence in enumerate(sentence_analysis, start=1):
-        label = str(sentence.get("label", "human_like"))
-        meta = LABEL_META.get(label, LABEL_META["human_like"])
-        score = _fmt_pct(sentence.get("ai_likelihood", 0))
-        header = Table(
-            [
-                [
-                    Paragraph(f"<b>#{position}</b>", styles["cell_muted"]),
-                    Paragraph(f"<b>{meta['title']}</b>", styles[f"badge_{label}"]),
-                    Paragraph(
-                        f"Paragraph {int(sentence.get('paragraph_index', 0)) + 1}",
-                        styles["cell_muted"],
-                    ),
-                    Paragraph(f"<b>{score}</b>", styles["cell_muted"]),
-                ]
-            ],
-            colWidths=[0.5 * inch, 2.6 * inch, 2.55 * inch, 1.4 * inch],
-        )
-        header.setStyle(
-            TableStyle(
-                [
-                    ("BACKGROUND", (0, 0), (0, 0), PANEL),
-                    ("BACKGROUND", (1, 0), (1, 0), meta["bg"]),
-                    ("BOX", (0, 0), (-1, -1), 0.4, RULE),
-                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                    ("PADDING", (0, 0), (-1, -1), 3.5),
-                ]
-            )
-        )
-        story.append(header)
-        story.append(Spacer(1, 0.03 * inch))
-        story.append(Paragraph(_rich(str(sentence.get("text", ""))), styles["body_tight"]))
-        signals_for_sentence = sentence.get("signals") or []
-        if signals_for_sentence:
-            friendly = ", ".join(
-                str(signal).replace("_", " ") for signal in signals_for_sentence
-            )
-            story.append(
-                Paragraph(f"<b>Signals:</b> {_rich(friendly)}", styles["cell_small"])
-            )
-        explanation = sentence.get("explanation")
-        if explanation:
-            story.append(Paragraph(_rich(str(explanation)), styles["small"]))
-        story.append(Spacer(1, 0.04 * inch))
-        story.append(
-            HRFlowable(width="100%", thickness=0.4, color=RULE, spaceBefore=1, spaceAfter=6)
-        )
-    story.append(PageBreak())
-
-    # -------------------------------------------------------- paragraph view
-    _section(story, "Section 04", "Paragraph Analysis", styles)
-    story.append(
-        Paragraph(
-            "Paragraph classifications are word-weighted averages of the sentence scores "
-            "within each paragraph.",
-            styles["small"],
-        )
-    )
-    story.append(Spacer(1, 0.12 * inch))
-    if not paragraph_analysis:
-        story.append(
-            Paragraph("No paragraph-level analysis was supplied.", styles["body"])
-        )
-    for position, paragraph in enumerate(paragraph_analysis, start=1):
-        label = str(paragraph.get("label", "human_like"))
-        meta = LABEL_META.get(label, LABEL_META["human_like"])
-        header = Table(
-            [
-                [
-                    Paragraph(f"<b>Paragraph {position}</b>", styles["sentence_head"]),
-                    Paragraph(f"<b>{meta['title']}</b>", styles[f"badge_{label}"]),
-                    Paragraph(
-                        f"{int(paragraph.get('sentence_count', 0))} sentence(s)  |  "
-                        f"{int(paragraph.get('word_count', 0))} words  |  "
-                        f"{_fmt_pct(paragraph.get('ai_likelihood', 0))}",
-                        styles["cell_muted"],
-                    ),
-                ]
-            ],
-            colWidths=[1.45 * inch, 2.2 * inch, 3.4 * inch],
-        )
-        header.setStyle(
-            TableStyle(
-                [
-                    ("BACKGROUND", (1, 0), (1, 0), meta["bg"]),
-                    ("BOX", (0, 0), (-1, -1), 0.4, RULE),
-                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                    ("PADDING", (0, 0), (-1, -1), 4),
-                ]
-            )
-        )
-        story.append(header)
-        story.append(Spacer(1, 0.04 * inch))
-        story.append(Paragraph(_rich(str(paragraph.get("text", ""))), styles["body_tight"]))
-        paragraph_signals = paragraph.get("signals") or []
-        if paragraph_signals:
-            story.append(
-                Paragraph(
-                    "<b>Signals:</b> "
-                    + _rich(", ".join(str(sig).replace("_", " ") for sig in paragraph_signals)),
-                    styles["cell_small"],
-                )
-            )
-        explanation = paragraph.get("explanation")
-        if explanation:
-            story.append(Paragraph(_rich(str(explanation)), styles["small"]))
-        story.append(Spacer(1, 0.04 * inch))
-        story.append(
-            HRFlowable(width="100%", thickness=0.4, color=RULE, spaceBefore=1, spaceAfter=6)
-        )
-    story.append(PageBreak())
-
     # ------------------------------------------------------- technical view
-    _section(story, "Section 05", "Technical Analysis", styles)
+    _section(story, "Section 03", "Technical Analysis", styles)
     story.append(
         Paragraph(
             "Every metric below is computed directly from the submitted text. Metrics "
@@ -1268,7 +1131,7 @@ def generate_detection_report_pdf(
     story.append(PageBreak())
 
     # ------------------------------------------------------------ conclusion
-    _section(story, "Section 06", "Conclusion & Review Notes", styles)
+    _section(story, "Section 04", "Conclusion & Review Notes", styles)
     story.append(Paragraph(_rich(str(detection.get("summary") or "")), styles["body"]))
 
     observations: list[str] = []

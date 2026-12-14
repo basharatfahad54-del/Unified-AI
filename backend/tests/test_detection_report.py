@@ -85,8 +85,8 @@ def test_report_reproduces_web_analysis_and_full_source():
     assert f"{detection['human_likelihood']:.1f}%" in raw
     assert report_id in raw
     assert "Complete Original Content" in raw
-    assert "Sentence-by-Sentence Analysis" in raw
-    assert "Paragraph Analysis" in raw
+    assert "Sentence-by-Sentence Analysis" not in raw
+    assert "Paragraph Analysis" not in raw
     assert "Technical Analysis" in raw
     assert "Page 1 of" in raw
     assert "café" in raw
