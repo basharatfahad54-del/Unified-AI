@@ -1,0 +1,24 @@
+{
+  "app": {
+    "name": "Unified AI Humanizer",
+    "default_mode": "hybrid",
+    "default_intensity": 70,
+    "max_input_chars": 50000,
+    "chunk_size_chars": 2800
+  },
+  "processing": {
+    "enable_synonyms": true,
+    "enable_phrase_rewrite": true,
+    "enable_ai_tell_scrubber": true,
+    "enable_contraction": true,
+    "enable_discourse_rotate": true,
+    "enable_sentence_variation": true,
+    "enable_ngram_audit": true
+  },
+  "modes": {
+    "rule": "Deterministic offline pipeline",
+    "llm": "OpenAI-compatible LLM rewrite (requires API key)",
+    "local_model": "Local HuggingFace seq2seq model",
+    "hybrid": "Rule-based + optional LLM/local refinement"
+  }
+}

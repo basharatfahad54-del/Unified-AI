@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Node / frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# App data / runtime artifacts
+backend/app/data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+
+# Training / model artifacts
+backend/app/training/artifacts/
+backend/datasets/raw/*
+backend/datasets/processed/*
+!backend/datasets/raw/.gitkeep
+!backend/datasets/processed/.gitkeep
+*.pt
+*.bin
+*.safetensors
+cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.sw?
+
+# Temp smoke scripts
+_smoke2.py
+_verify.py
