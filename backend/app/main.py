@@ -22,6 +22,13 @@ def create_app() -> FastAPI:
     )
 
     origins = [origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]
+    for required_origin in (
+        "https://frontend-1tyd.vercel.app",
+        "https://frontend-1tyd-git-main-fahad-ca9f.vercel.app",
+    ):
+        if required_origin not in origins:
+            origins.append(required_origin)
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins or ["*"],
