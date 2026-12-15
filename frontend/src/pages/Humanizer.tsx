@@ -16,36 +16,38 @@ import {
 import { toast } from 'sonner';
 import clsx from 'clsx';
 import { downloadText, errorMessage, extractDocument, humanizeText } from '@/lib/api';
-import type { HumanizeOptions, HumanizeResponse, Mode, Style } from '@/types';
+import { loadPreferences, resolveMode, type PreferredMode } from '@/lib/preferences';
+import type { HumanizeOptions, HumanizeResponse, Style } from '@/types';
 import PageHeader, { Pill } from '@/components/ui/PageHeader';
 import GlassCard from '@/components/ui/GlassCard';
 import StatTile from '@/components/ui/StatTile';
 
 const SAMPLE = `Great question! In conclusion, it is important to delve into the comprehensive tapestry of modern AI systems. Moreover, this robust framework serves as a testament to innovation. Furthermore, it is worth noting that leveraging cutting-edge methodologies can facilitate a seamless user experience.`;
 
-const defaultOptions: HumanizeOptions = {
-  intensity: 70,
-  style: 'professional',
-  mode: 'rule',
-  preserve_meaning: true,
-  preserve_formatting: true,
-  enable_synonyms: true,
-  enable_phrase_rewrite: true,
-  enable_ai_tell_scrubber: true,
-  enable_contraction: true,
-  enable_discourse_rotate: true,
-  enable_sentence_variation: true,
-  enable_ngram_audit: true,
-  protected_terms: [],
-  seed: null,
-};
-
-const MODES: Array<{ value: Mode; label: string; blurb: string }> = [
-  { value: 'rule', label: 'Rule engine', blurb: 'Offline · deterministic' },
-  { value: 'hybrid', label: 'Hybrid', blurb: 'Rules + optional model' },
-  { value: 'llm', label: 'LLM', blurb: 'Requires API key' },
-  { value: 'local_model', label: 'Local model', blurb: 'Requires local setup' },
+const MODES: Array<{ value: PreferredMode; label: string; blurb: string }> = [
+  { value: 'auto', label: 'Automatic', blurb: 'Recommended for best results' },
+  { value: 'standard', label: 'Standard', blurb: 'Fast and reliable' },
 ];
+
+function buildDefaultOptions(): HumanizeOptions {
+  const prefs = loadPreferences();
+  return {
+    intensity: prefs.defaultIntensity,
+    style: prefs.defaultStyle,
+    mode: resolveMode(prefs.defaultMode),
+    preserve_meaning: true,
+    preserve_formatting: true,
+    enable_synonyms: true,
+    enable_phrase_rewrite: true,
+    enable_ai_tell_scrubber: true,
+    enable_contraction: true,
+    enable_discourse_rotate: true,
+    enable_sentence_variation: true,
+    enable_ngram_audit: true,
+    protected_terms: [],
+    seed: null,
+  };
+}
 
 const STYLES: Array<{ value: Style; label: string }> = [
   { value: 'academic', label: 'Academic' },
@@ -76,14 +78,15 @@ export default function Humanizer() {
   const [output, setOutput] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<HumanizeResponse | null>(null);
-  const [options, setOptions] = useState<HumanizeOptions>(defaultOptions);
+  const [options, setOptions] = useState<HumanizeOptions>(() => buildDefaultOptions());
+  const selectedMode: PreferredMode = options.mode === 'rule' ? 'standard' : 'auto';
   const [protectedText, setProtectedText] = useState('');
   const [compare, setCompare] = useState(false);
   const [advanced, setAdvanced] = useState(false);
 
   const inWords = useMemo(() => (input.trim() ? input.trim().split(/\s+/).length : 0), [input]);
   const outWords = useMemo(() => (output.trim() ? output.trim().split(/\s+/).length : 0), [output]);
-  const activeMode = MODES.find((mode) => mode.value === options.mode);
+  const activeMode = MODES.find((mode) => mode.value === selectedMode);
 
   function update<K extends keyof HumanizeOptions>(key: K, value: HumanizeOptions[K]) {
     setOptions((prev) => ({ ...prev, [key]: value }));
@@ -302,7 +305,7 @@ export default function Humanizer() {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="chip border-emerald-400/25 bg-emerald-500/10 text-emerald-200">
-                        <Check size={12} /> {result.mode_used} mode
+                        <Check size={12} /> {result.mode_used === 'rule' ? 'Standard' : result.mode_used === 'hybrid' ? 'Automatic' : 'Completed'} mode
                       </span>
                       <button
                         type="button"
@@ -337,9 +340,9 @@ export default function Humanizer() {
                       accent="emerald"
                     />
                     <StatTile
-                      label="Stages applied"
+                      label="Improvements applied"
                       value={result.applied_stages.length}
-                      hint={result.applied_stages.length ? result.applied_stages.join(' · ') : 'No stages reported'}
+                      hint={result.applied_stages.length ? 'Processing steps completed' : 'No changes needed'}
                       icon={ShieldCheck}
                       accent="amber"
                     />
@@ -405,12 +408,12 @@ export default function Humanizer() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {MODES.map((mode) => {
-                    const active = options.mode === mode.value;
+                    const active = selectedMode === mode.value;
                     return (
                       <button
                         key={mode.value}
                         type="button"
-                        onClick={() => update('mode', mode.value)}
+                        onClick={() => update('mode', resolveMode(mode.value))}
                         className={clsx(
                           'rounded-xl border p-3 text-left transition',
                           active

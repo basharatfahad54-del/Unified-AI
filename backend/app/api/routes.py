@@ -7,7 +7,6 @@ from app.models.schemas import (
     AnalyzeResponse,
     BatchHumanizeRequest,
     BatchHumanizeResponse,
-    ConfigResponse,
     DetectionRequest,
     DetectionResponse,
     DocumentExtractResponse,
@@ -18,39 +17,17 @@ from app.models.schemas import (
     ReportRequest,
 )
 from app.services.humanizer_service import get_humanizer_service
-from app.services.model_manager import get_local_model_manager
 from app.services.detection_service import detect_ai_text
 from app.services.document_service import extract_text_from_bytes
 from app.services.report_service import generate_detection_report_pdf
-from app.services.history_service import add_history, list_history, get_history, delete_history
+from app.services.history_service import add_history, clear_history, delete_history, get_history, list_history
 
 router = APIRouter()
 
 
 @router.get("/health", response_model=HealthResponse, tags=["system"])
 async def health() -> HealthResponse:
-    settings = get_settings()
-    return HealthResponse(status="ok", app=settings.app_name, version=settings.app_version)
-
-
-@router.get("/v1/config", response_model=ConfigResponse, tags=["system"])
-async def config() -> ConfigResponse:
-    settings = get_settings()
-    local_mgr = get_local_model_manager()
-    return ConfigResponse(
-        app=settings.app_name,
-        version=settings.app_version,
-        defaults={
-            "intensity": settings.default_intensity,
-            "mode": settings.default_mode,
-            "max_input_chars": settings.max_input_chars,
-            "chunk_size_chars": settings.chunk_size_chars,
-        },
-        llm_configured=bool(settings.llm_api_key.strip()),
-        local_model_configured=local_mgr.available(),
-        supported_modes=["rule", "llm", "hybrid", "local_model"],
-        supported_styles=["academic", "professional", "casual", "conversational", "technical", "neutral"],
-    )
+    return HealthResponse(status="ok")
 
 
 @router.post("/v1/analyze", response_model=AnalyzeResponse, tags=["analysis"])
@@ -194,6 +171,12 @@ async def generate_report(req: ReportRequest):
 @router.get("/v1/history", response_model=HistoryListResponse, tags=["history"])
 async def history(limit: int = Query(100, ge=1, le=500)):
     return HistoryListResponse(items=list_history(limit=limit))
+
+
+@router.delete("/v1/history", tags=["history"])
+async def clear_history_items():
+    deleted = clear_history()
+    return {"success": True, "deleted": deleted}
 
 
 @router.get("/v1/history/{item_id}", tags=["history"])

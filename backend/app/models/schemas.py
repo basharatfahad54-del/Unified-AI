@@ -5,8 +5,6 @@ from pydantic import BaseModel, Field
 
 class HealthResponse(BaseModel):
     status: str = "ok"
-    app: str
-    version: str
 
 
 class HumanizeOptions(BaseModel):
@@ -73,13 +71,10 @@ class BatchHumanizeResponse(BaseModel):
     results: list[HumanizeResponse]
 
 
-class ConfigResponse(BaseModel):
-    app: str
-    version: str
+class PublicConfigResponse(BaseModel):
+    """Minimal public configuration safe to expose to clients."""
+
     defaults: dict[str, Any]
-    llm_configured: bool
-    local_model_configured: bool
-    supported_modes: list[str]
     supported_styles: list[str]
 
 

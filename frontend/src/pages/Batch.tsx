@@ -143,10 +143,8 @@ export default function BatchPage() {
           <div>
             <label className="mb-1.5 block text-[0.7rem] font-medium text-[var(--muted)]">Mode</label>
             <select value={mode} onChange={(event) => setMode(event.target.value as Mode)} className="field">
-              <option value="rule">Rule engine</option>
-              <option value="hybrid">Hybrid</option>
-              <option value="llm">LLM</option>
-              <option value="local_model">Local model</option>
+              <option value="hybrid">Automatic (Recommended)</option>
+              <option value="rule">Standard</option>
             </select>
           </div>
           <div>

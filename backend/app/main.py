@@ -43,10 +43,7 @@ def create_app() -> FastAPI:
     @app.get("/", tags=["system"])
     async def root():
         return {
-            "name": settings.app_name,
-            "version": settings.app_version,
-            "status": "running",
-            "docs": "/docs",
+            "status": "ok",
             "health": "/health",
         }
 

@@ -10,16 +10,12 @@ def test_health():
     r = client.get("/health")
     assert r.status_code == 200
     data = r.json()
-    assert data["status"] == "ok"
-    assert "version" in data
+    assert data == {"status": "ok"}
 
 
-def test_config():
+def test_config_not_exposed():
     r = client.get("/v1/config")
-    assert r.status_code == 200
-    data = r.json()
-    assert "rule" in data["supported_modes"]
-    assert data["llm_configured"] is False
+    assert r.status_code == 404
 
 
 def test_analyze_endpoint():

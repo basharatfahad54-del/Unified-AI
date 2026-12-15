@@ -50,7 +50,7 @@ export default function HistoryPage() {
       <PageHeader
         eyebrow="Utilities"
         title="History"
-        description="Operations stored by the backend in local SQLite — humanization runs, detections, extractions, and generated reports."
+        description="Operations saved in this workspace — humanization runs, detections, extractions, and generated reports."
         icon={Clock}
         actions={
           <button type="button" className="btn btn-ghost" onClick={load} disabled={loading}>

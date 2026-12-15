@@ -124,3 +124,11 @@ def delete_history(item_id: str) -> bool:
         cur = conn.execute("DELETE FROM history WHERE id = ?", (item_id,))
         conn.commit()
         return cur.rowcount > 0
+
+
+def clear_history() -> int:
+    init_db()
+    with closing(_conn()) as conn:
+        cur = conn.execute("DELETE FROM history")
+        conn.commit()
+        return cur.rowcount

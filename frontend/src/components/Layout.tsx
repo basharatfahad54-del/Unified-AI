@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -12,11 +12,10 @@ import {
   X,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { getHealth } from '@/lib/api';
 
 const primary = [
-  { to: '/humanizer', label: 'Humanizer', icon: WandSparkles, hint: 'Rewrite text' },
-  { to: '/detector', label: 'AI Detector', icon: ScanSearch, hint: 'Analyze writing' },
+  { to: '/humanizer', label: 'Humanizer', icon: WandSparkles },
+  { to: '/detector', label: 'AI Detector', icon: ScanSearch },
 ];
 
 const tools = [
@@ -27,21 +26,10 @@ const tools = [
 
 export default function Layout() {
   const [open, setOpen] = useState(false);
-  const [status, setStatus] = useState<'checking' | 'online' | 'offline'>('checking');
   const location = useLocation();
 
   useEffect(() => {
     setOpen(false);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    let active = true;
-    getHealth()
-      .then(() => active && setStatus('online'))
-      .catch(() => active && setStatus('offline'));
-    return () => {
-      active = false;
-    };
   }, [location.pathname]);
 
   return (
@@ -96,29 +84,6 @@ export default function Layout() {
             </nav>
 
             <div className="flex items-center gap-1.5">
-              <div
-                className="hidden items-center gap-2 rounded-full border border-[var(--border)] bg-black/25 px-3 py-1.5 text-[0.68rem] font-medium text-[var(--muted)] sm:flex"
-                title={status === 'online' ? 'Backend reachable' : status === 'offline' ? 'Backend not reachable — open Settings' : 'Checking backend'}
-              >
-                <span className="relative flex h-2 w-2">
-                  <span
-                    className={clsx(
-                      'absolute inline-flex h-full w-full rounded-full opacity-60',
-                      status === 'online' && 'animate-ping bg-emerald-400',
-                    )}
-                  />
-                  <span
-                    className={clsx(
-                      'relative inline-flex h-2 w-2 rounded-full',
-                      status === 'online' && 'bg-emerald-400',
-                      status === 'offline' && 'bg-rose-400',
-                      status === 'checking' && 'bg-amber-300',
-                    )}
-                  />
-                </span>
-                {status === 'online' ? 'API ready' : status === 'offline' ? 'API offline' : 'Connecting'}
-              </div>
-
               <div className="hidden items-center gap-1 sm:flex">
                 {tools.map(({ to, label, icon: Icon }) => (
                   <NavLink
@@ -136,8 +101,6 @@ export default function Layout() {
                   </NavLink>
                 ))}
               </div>
-
-              <div className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
 
               <button
                 type="button"
@@ -191,7 +154,7 @@ export default function Layout() {
 
       <footer className="mx-auto w-full max-w-7xl px-3 pb-8 sm:px-6">
         <div className="flex flex-col items-center justify-between gap-3 border-t border-[var(--border)] pt-5 text-[0.7rem] text-[var(--faint)] sm:flex-row">
-          <span>Unified AI Humanizer · local-first writing analysis studio</span>
+          <span>Unified AI Humanizer &middot; A local-first writing analysis studio</span>
           <span className="flex items-center gap-2">
             <span className="h-1 w-1 rounded-full bg-violet-400/70" />
             Heuristic indicators, not authorship proof
