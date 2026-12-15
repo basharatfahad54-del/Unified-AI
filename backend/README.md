@@ -7,6 +7,9 @@ A backend-only, modular AI humanization service that combines the strongest idea
 
 This project exposes a FastAPI backend for text analysis and humanization. No frontend is included.
 
+For Vercel deployment settings and environment variables, see
+[`docs/VERCEL_DEPLOYMENT.md`](../docs/VERCEL_DEPLOYMENT.md).
+
 ## What Was Integrated
 
 ### From Humanizer Main
@@ -89,7 +92,8 @@ unified-ai-humanizer/
 ## Requirements
 
 - Python 3.10+ (tested with Python 3.13 in this workspace)
-- Base dependencies from `requirements.txt`
+- Runtime dependencies from `requirements.txt`
+- Test dependencies from `requirements-dev.txt`
 
 Optional ML dependencies (for local model inference/fine-tuning):
 
@@ -107,7 +111,7 @@ python -m venv .venv
 # Linux/macOS:
 # source .venv/bin/activate
 
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 copy .env.example .env   # Windows
 # cp .env.example .env   # Linux/macOS
 ```

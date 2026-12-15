@@ -8,7 +8,22 @@ import type {
   ReportPayload,
 } from '@/types';
 
-const API_BASE = localStorage.getItem('apiBaseOverride') || import.meta.env.VITE_API_BASE_URL || '/api';
+export const DEFAULT_API_BASE =
+  (import.meta.env.VITE_API_BASE_URL || 'https://backend-fahad-ca9f.vercel.app').replace(/\/+$/, '');
+
+function resolveApiBase(): string {
+  const raw = (localStorage.getItem('apiBaseOverride') || '').trim().replace(/\/+$/, '');
+  if (raw) {
+    const isLocalHost = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+    const isLegacyProxy = raw === '/api' || (raw.startsWith('/') && !isLocalHost);
+    const pointsToFrontend =
+      typeof window !== 'undefined' && raw.startsWith('http') && raw.includes(window.location.host) && !isLocalHost;
+    if (!isLegacyProxy && !pointsToFrontend) return raw;
+  }
+  return DEFAULT_API_BASE;
+}
+
+export const API_BASE = resolveApiBase();
 
 export const api = axios.create({
   baseURL: API_BASE,
@@ -71,11 +86,19 @@ export function downloadText(text: string, filename: string, type = 'text/plain;
 
 export function errorMessage(error: unknown, fallback: string): string {
   const e = error as {
-    response?: { data?: { detail?: unknown } | Blob };
+    response?: { status?: number; statusText?: string; data?: { detail?: unknown } | Blob | string };
     message?: string;
   };
   const detail = e?.response?.data;
   if (detail instanceof Blob) return fallback;
+  if (typeof detail === 'string' && detail.trim()) {
+    const value = detail.trim();
+    if (value.startsWith('<') || value.length > 180) {
+      const status = e.response?.status;
+      return status ? `${fallback} (HTTP ${status})` : fallback;
+    }
+    return value;
+  }
   const value = (detail as { detail?: unknown } | undefined)?.detail;
   if (typeof value === 'string' && value.trim()) return value;
   if (e?.message) return e.message;

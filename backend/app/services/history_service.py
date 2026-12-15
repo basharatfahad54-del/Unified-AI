@@ -1,13 +1,31 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
+from contextlib import closing
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 from typing import Any
 
-DB_PATH = Path(__file__).resolve().parents[1] / "data" / "history.db"
+from app.core.config import get_settings
+
+
+def _resolve_db_path() -> Path:
+    configured = get_settings().history_db_path.strip()
+    if configured:
+        return Path(configured).expanduser()
+
+    # Vercel functions have a read-only source filesystem; only /tmp is writable.
+    if os.getenv("VERCEL"):
+        return Path(tempfile.gettempdir()) / "unified-ai-humanizer" / "history.db"
+
+    return Path(__file__).resolve().parents[1] / "data" / "history.db"
+
+
+DB_PATH = _resolve_db_path()
 
 
 def _conn() -> sqlite3.Connection:
@@ -18,7 +36,7 @@ def _conn() -> sqlite3.Connection:
 
 
 def init_db() -> None:
-    with _conn() as conn:
+    with closing(_conn()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS history (
@@ -62,7 +80,7 @@ def add_history(
         "summary": summary,
         "metadata": metadata or {},
     }
-    with _conn() as conn:
+    with closing(_conn()) as conn:
         conn.execute(
             """
             INSERT INTO history (id, created_at, operation_type, filename, mode, style, word_count, status, summary, metadata_json)
@@ -76,7 +94,7 @@ def add_history(
 
 def list_history(limit: int = 100) -> list[dict[str, Any]]:
     init_db()
-    with _conn() as conn:
+    with closing(_conn()) as conn:
         rows = conn.execute(
             "SELECT * FROM history ORDER BY created_at DESC LIMIT ?",
             (max(1, min(limit, 500)),),
@@ -91,7 +109,7 @@ def list_history(limit: int = 100) -> list[dict[str, Any]]:
 
 def get_history(item_id: str) -> dict[str, Any] | None:
     init_db()
-    with _conn() as conn:
+    with closing(_conn()) as conn:
         row = conn.execute("SELECT * FROM history WHERE id = ?", (item_id,)).fetchone()
     if not row:
         return None
@@ -102,7 +120,7 @@ def get_history(item_id: str) -> dict[str, Any] | None:
 
 def delete_history(item_id: str) -> bool:
     init_db()
-    with _conn() as conn:
+    with closing(_conn()) as conn:
         cur = conn.execute("DELETE FROM history WHERE id = ?", (item_id,))
         conn.commit()
         return cur.rowcount > 0

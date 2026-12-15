@@ -20,7 +20,7 @@ docs/       # Verification/report docs
 
 ```bash
 cd backend
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt   # add requirements-dev.txt for tests
 copy .env.example .env   # Windows
 python main.py
 ```
@@ -46,6 +46,18 @@ You can also set `VITE_API_BASE_URL`.
 cd backend
 python -m pytest -q
 ```
+
+## Vercel deployment
+
+See [docs/VERCEL_DEPLOYMENT.md](docs/VERCEL_DEPLOYMENT.md) for the backend/frontend
+project settings, environment variables, and Deployment Protection steps.
+
+- Frontend: `https://frontend-1tyd.vercel.app/humanizer`
+- Backend: `https://backend-fahad-ca9f.vercel.app`
+- Backend health: `https://backend-fahad-ca9f.vercel.app/health`
+
+Vite embeds `VITE_API_BASE_URL` at build time. Set it to the backend URL in the frontend
+Vercel project and redeploy.
 
 ## Notes
 

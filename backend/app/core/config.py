@@ -15,6 +15,16 @@ class Settings(BaseSettings):
     port: int = 8000
     log_level: str = "INFO"
 
+    # CORS. Comma-separated origins; regex allows Vercel preview deployments.
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "https://frontend-1tyd.vercel.app"
+    )
+    cors_allow_origin_regex: str = r"https://.*\.vercel\.app"
+
+    # SQLite history. On Vercel, leave empty to use a writable /tmp fallback.
+    history_db_path: str = ""
+
     # LLM (OpenAI-compatible) settings
     llm_api_key: str = ""
     llm_base_url: str = "https://api.openai.com/v1"

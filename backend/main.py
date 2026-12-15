@@ -1,6 +1,7 @@
 import uvicorn
 
 from app.core.config import get_settings
+from app.main import app  # Exposed for Vercel's FastAPI entrypoint detection.
 
 
 if __name__ == "__main__":

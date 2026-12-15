@@ -1,3 +1,4 @@
+import os
 import random
 import re
 from dataclasses import dataclass
@@ -70,17 +71,18 @@ class SynonymSubstituter:
             import nltk
             from nltk.corpus import wordnet as wn
 
-            # Ensure data exists; if not, try to download quietly.
+            # Vercel functions have a read-only source filesystem and unpredictable
+            # outbound downloads; use the built-in synonym map there.
             try:
                 wn.synsets("test")
             except LookupError:
-                try:
-                    nltk.download("wordnet", quiet=True)
-                    nltk.download("omw-1.4", quiet=True)
-                except Exception:
-                    pass
-            # test again
-            wn.synsets("test")
+                if not os.getenv("VERCEL"):
+                    try:
+                        nltk.download("wordnet", quiet=True)
+                        nltk.download("omw-1.4", quiet=True)
+                    except Exception:
+                        pass
+                wn.synsets("test")
             self._wordnet = wn
             self._wordnet_ready = True
         except Exception:

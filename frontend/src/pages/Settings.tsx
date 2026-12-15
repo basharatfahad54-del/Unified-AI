@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CircleCheck, RefreshCw, Server, Settings, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
-import { errorMessage, getConfig, getHealth } from '@/lib/api';
+import { API_BASE, DEFAULT_API_BASE, errorMessage, getConfig, getHealth } from '@/lib/api';
 import PageHeader, { Pill } from '@/components/ui/PageHeader';
 import GlassCard from '@/components/ui/GlassCard';
 
@@ -9,9 +9,7 @@ export default function SettingsPage() {
   const [health, setHealth] = useState<any>(null);
   const [config, setConfig] = useState<any>(null);
   const [loading, setLoading] = useState(false);
-  const [apiBase, setApiBase] = useState(
-    localStorage.getItem('apiBaseOverride') || import.meta.env.VITE_API_BASE_URL || '/api',
-  );
+  const [apiBase, setApiBase] = useState(localStorage.getItem('apiBaseOverride') || API_BASE);
 
   async function load() {
     setLoading(true);
@@ -33,8 +31,22 @@ export default function SettingsPage() {
   }, []);
 
   function saveApiBase() {
-    localStorage.setItem('apiBaseOverride', apiBase);
+    const next = apiBase.trim().replace(/\/+$/, '');
+    if (!next || next === DEFAULT_API_BASE) {
+      localStorage.removeItem('apiBaseOverride');
+      setApiBase(DEFAULT_API_BASE);
+      toast.success('Using the default API base. Reload the page to apply.');
+      return;
+    }
+    localStorage.setItem('apiBaseOverride', next);
+    setApiBase(next);
     toast.success('Saved. Reload the page to apply the API base override.');
+  }
+
+  function resetApiBase() {
+    localStorage.removeItem('apiBaseOverride');
+    setApiBase(DEFAULT_API_BASE);
+    toast.success('API base reset to the production default. Reload the page to apply.');
   }
 
   const configRows: Array<[string, unknown]> = config
@@ -92,14 +104,20 @@ export default function SettingsPage() {
             <label className="mb-1.5 block text-[0.72rem] font-medium text-[var(--muted)]">API base URL</label>
             <input value={apiBase} onChange={(event) => setApiBase(event.target.value)} className="field" />
             <p className="mt-2 text-[0.66rem] leading-relaxed text-[var(--faint)]">
-              Default is <code className="rounded bg-white/5 px-1 py-0.5">/api</code> (Vite proxy in development). For a
-              direct backend connection use <code className="rounded bg-white/5 px-1 py-0.5">http://localhost:8000</code>.
-              Stored in localStorage.
+              Production default is{' '}
+              <code className="rounded bg-white/5 px-1 py-0.5">{DEFAULT_API_BASE}</code>. For local development use{' '}
+              <code className="rounded bg-white/5 px-1 py-0.5">http://localhost:8000</code>. Stored in localStorage.
+              Legacy <code className="rounded bg-white/5 px-1 py-0.5">/api</code> overrides are ignored outside localhost.
             </p>
           </div>
-          <button type="button" onClick={saveApiBase} className="btn btn-primary">
-            Save override
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={saveApiBase} className="btn btn-primary">
+              Save override
+            </button>
+            <button type="button" onClick={resetApiBase} className="btn btn-ghost">
+              Reset default
+            </button>
+          </div>
 
           <div className="border-t border-[var(--border)] pt-4">
             <div className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[var(--faint)]">Health</div>
@@ -113,7 +131,7 @@ export default function SettingsPage() {
             ) : (
               <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/25 bg-amber-500/10 p-3.5 text-[0.76rem] text-amber-100">
                 <TriangleAlert size={17} className="mt-0.5 shrink-0 text-amber-300" />
-                <span>Backend not reachable. Start it on port 8000 or adjust the API base URL.</span>
+                <span>Backend not reachable. Check the API base URL or redeploy the backend.</span>
               </div>
             )}
           </div>
